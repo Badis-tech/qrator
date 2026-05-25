@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QR VAULT</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=JetBrains+Mono:wght@300;400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+</head>
+<body>
+
+  <!-- Scan tracking redirect -->
+  <div id="redirect-overlay">
+    <div class="spinner"></div>
+    <p class="redirect-label">TRACKING SCAN · REDIRECTING</p>
+  </div>
+
+  <div id="app">
+
+    <!-- Header -->
+    <header>
+      <div class="hd-left">
+        <span class="hd-mark">▣</span>
+        <h1 class="hd-title">QR VAULT</h1>
+      </div>
+      <div class="hd-right">
+        <div class="stat">
+          <span class="stat-val" id="st-codes">0</span>
+          <span class="stat-lbl">CODES</span>
+        </div>
+        <div class="stat">
+          <span class="stat-val" id="st-scans">0</span>
+          <span class="stat-lbl">TOTAL SCANS</span>
+        </div>
+      </div>
+    </header>
+
+    <main>
+
+      <!-- Generator -->
+      <aside class="gen">
+        <div class="panel-tag">NEW CODE</div>
+
+        <div class="field">
+          <label>NAME</label>
+          <input id="qr-name" type="text" placeholder="Portfolio, Menu, Contact…" autocomplete="off">
+        </div>
+
+        <div class="field">
+          <label>DESTINATION URL</label>
+          <input id="qr-url" type="url" placeholder="https://" autocomplete="off">
+        </div>
+
+        <div class="preview-wrap">
+          <canvas id="qr-canvas"></canvas>
+          <div id="qr-ph">
+            <div id="qr-ph-grid"></div>
+            <span class="ph-text">AWAITING URL</span>
+          </div>
+        </div>
+
+        <button id="save-btn" disabled>SAVE TO VAULT</button>
+        <div id="gen-msg"></div>
+      </aside>
+
+      <!-- Manager -->
+      <section class="vault">
+        <div class="vault-hdr">
+          <div class="panel-tag">VAULT</div>
+          <div class="loading-dot" id="loading-dot"></div>
+        </div>
+        <div class="qr-grid" id="qr-grid"></div>
+        <div class="empty-vault" id="empty-vault">
+          <div class="ev-icon">▣</div>
+          <p class="ev-title">VAULT IS EMPTY</p>
+          <p class="ev-sub">Create your first QR code ←</p>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
