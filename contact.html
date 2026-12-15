@@ -39,13 +39,17 @@
       </div>
 
       <div class="field">
-        <label>COMPANY</label>
-        <input id="c-company" type="text" placeholder="Acme Inc." autocomplete="organization">
+        <label>MESSAGE</label>
+        <textarea id="c-message" rows="4" placeholder="Say something, attach a file, or both…"></textarea>
       </div>
 
       <div class="field">
-        <label>NOTE</label>
-        <input id="c-note" type="text" placeholder="How we met, what to follow up on…" autocomplete="off">
+        <label>ATTACHMENTS</label>
+        <label for="c-files" class="file-drop">
+          <span>+ ADD FILES OR IMAGES</span>
+          <input id="c-files" type="file" multiple accept="image/*,.pdf,.doc,.docx,.txt">
+        </label>
+        <div id="c-file-list" class="file-list"></div>
       </div>
 
       <button id="c-submit" type="submit">SEND</button>

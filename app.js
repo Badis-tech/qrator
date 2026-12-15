@@ -20,19 +20,28 @@
    -- Contacts captured through a scanned "contact capture" QR code.
    -- See contact.js for the public form that inserts into this table.
    CREATE TABLE contacts (
-     id         UUID        DEFAULT gen_random_uuid() PRIMARY KEY,
-     name       TEXT        NOT NULL,
-     phone      TEXT,
-     email      TEXT,
-     company    TEXT,
-     note       TEXT,
-     source_qr  UUID        REFERENCES qr_codes(id) ON DELETE SET NULL,
-     created_at TIMESTAMPTZ DEFAULT NOW()
+     id          UUID        DEFAULT gen_random_uuid() PRIMARY KEY,
+     name        TEXT        NOT NULL,
+     phone       TEXT,
+     email       TEXT,
+     message     TEXT,
+     attachments TEXT[]      DEFAULT '{}',
+     source_qr   UUID        REFERENCES qr_codes(id) ON DELETE SET NULL,
+     created_at  TIMESTAMPTZ DEFAULT NOW()
    );
 
    ALTER TABLE contacts ENABLE ROW LEVEL SECURITY;
    CREATE POLICY "allow_all" ON contacts
      FOR ALL USING (true) WITH CHECK (true);
+
+   -- Public bucket for contact.html's file/image attachments.
+   INSERT INTO storage.buckets (id, name, public)
+   VALUES ('contact-attachments', 'contact-attachments', true)
+   ON CONFLICT (id) DO NOTHING;
+
+   CREATE POLICY "allow_all_contact_attachments" ON storage.objects
+     FOR ALL USING (bucket_id = 'contact-attachments')
+     WITH CHECK (bucket_id = 'contact-attachments');
 
    ═══════════════════════════════════════════════════════════ */
 
@@ -410,11 +419,11 @@ function renderContacts() {
       <div class="c-main">
         <div class="c-name">${escHtml(c.name)}</div>
         <div class="c-meta">
-          ${c.phone   ? `<span>${escHtml(c.phone)}</span>`   : ''}
-          ${c.email   ? `<span>${escHtml(c.email)}</span>`   : ''}
-          ${c.company ? `<span>${escHtml(c.company)}</span>` : ''}
+          ${c.phone ? `<span>${escHtml(c.phone)}</span>` : ''}
+          ${c.email ? `<span>${escHtml(c.email)}</span>` : ''}
         </div>
-        ${c.note ? `<div class="c-note">${escHtml(c.note)}</div>` : ''}
+        ${c.message ? `<div class="c-note">${escHtml(c.message)}</div>` : ''}
+        ${renderAttachments(c.attachments)}
       </div>
       <div class="c-side">
         <span class="c-date">${formatDate(c.created_at)}</span>
@@ -447,10 +456,11 @@ document.getElementById('export-contacts-btn').addEventListener('click', exportC
 function exportContactsCSV() {
   if (!contacts.length) return;
 
-  const headers = ['name', 'phone', 'email', 'company', 'note', 'created_at'];
-  const rows = contacts.map(c =>
-    headers.map(h => csvEscape(c[h] ?? '')).join(',')
-  );
+  const headers = ['name', 'phone', 'email', 'message', 'attachments', 'created_at'];
+  const rows = contacts.map(c => {
+    const row = { ...c, attachments: (c.attachments || []).map(attachmentUrl).join('; ') };
+    return headers.map(h => csvEscape(row[h] ?? '')).join(',');
+  });
   const csv = [headers.join(','), ...rows].join('\n');
 
   const blob = new Blob([csv], { type: 'text/csv' });
@@ -459,6 +469,32 @@ function exportContactsCSV() {
   a.download = `contacts_${new Date().toISOString().slice(0, 10)}.csv`;
   a.click();
   URL.revokeObjectURL(a.href);
+}
+
+/* Attachments are stored as storage object paths; build their public URL. */
+function attachmentUrl(path) {
+  return `${SUPABASE_URL}/storage/v1/object/public/${CONTACT_BUCKET}/${path}`;
+}
+
+function attachmentName(path) {
+  return path.split('/').pop();
+}
+
+function isImagePath(path) {
+  return /\.(png|jpe?g|gif|webp|svg|avif)$/i.test(path);
+}
+
+function renderAttachments(paths) {
+  if (!paths || !paths.length) return '';
+
+  const items = paths.map(p => {
+    const url = attachmentUrl(p);
+    return isImagePath(p)
+      ? `<a href="${url}" target="_blank" rel="noopener"><img src="${url}" class="c-attach-img" alt="${escHtml(attachmentName(p))}"></a>`
+      : `<a href="${url}" target="_blank" rel="noopener" class="c-attach-file">${escHtml(attachmentName(p))}</a>`;
+  }).join('');
+
+  return `<div class="c-attachments">${items}</div>`;
 }
 
 function csvEscape(val) {

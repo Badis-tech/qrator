@@ -462,6 +462,31 @@ section.contacts {
 
 .c-note { font-size: 10px; color: var(--muted); opacity: 0.7; }
 
+.c-attachments { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+
+.c-attach-img {
+  width: 40px;
+  height: 40px;
+  object-fit: cover;
+  border: 1px solid var(--border-hi);
+  display: block;
+}
+
+.c-attach-file {
+  display: flex;
+  align-items: center;
+  font-size: 9px;
+  color: var(--gold);
+  border: 1px solid var(--border-hi);
+  padding: 6px 8px;
+  text-decoration: none;
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.c-attach-file:hover { border-color: var(--gold); }
+
 .c-side { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
 
 .c-date { font-size: 9px; letter-spacing: 1px; color: var(--muted); white-space: nowrap; }
