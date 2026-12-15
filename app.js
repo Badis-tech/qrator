@@ -9,12 +9,27 @@
      id              UUID        DEFAULT gen_random_uuid() PRIMARY KEY,
      name            TEXT        NOT NULL,
      destination_url TEXT        NOT NULL,
+     place           TEXT,
      created_at      TIMESTAMPTZ DEFAULT NOW(),
      scan_count      INTEGER     DEFAULT 0
    );
 
    ALTER TABLE qr_codes ENABLE ROW LEVEL SECURITY;
    CREATE POLICY "allow_all" ON qr_codes
+     FOR ALL USING (true) WITH CHECK (true);
+
+   -- One row per physical scan — powers the per-code trend chart and log.
+   -- scan_count above stays as a fast running total; this is the detail.
+   CREATE TABLE scan_events (
+     id         UUID        DEFAULT gen_random_uuid() PRIMARY KEY,
+     qr_code_id UUID        NOT NULL REFERENCES qr_codes(id) ON DELETE CASCADE,
+     scanned_at TIMESTAMPTZ DEFAULT NOW()
+   );
+
+   CREATE INDEX idx_scan_events_qr_code_id ON scan_events(qr_code_id);
+
+   ALTER TABLE scan_events ENABLE ROW LEVEL SECURITY;
+   CREATE POLICY "allow_all" ON scan_events
      FOR ALL USING (true) WITH CHECK (true);
 
    -- Contacts captured through a scanned "contact capture" QR code.
@@ -104,10 +119,10 @@ async function handleScanRedirect(id) {
       .single();
 
     if (data?.destination_url) {
-      await db
-        .from('qr_codes')
-        .update({ scan_count: (data.scan_count || 0) + 1 })
-        .eq('id', id);
+      await Promise.all([
+        db.from('qr_codes').update({ scan_count: (data.scan_count || 0) + 1 }).eq('id', id),
+        db.from('scan_events').insert({ qr_code_id: id }),
+      ]);
 
       setTimeout(() => location.replace(data.destination_url), 500);
     } else {
@@ -196,6 +211,7 @@ function setupGenerator() {
 async function saveCode() {
   const name    = document.getElementById('qr-name').value.trim();
   const url     = document.getElementById('qr-url').value.trim();
+  const place   = document.getElementById('qr-place').value.trim();
   const saveBtn = document.getElementById('save-btn');
 
   if (!name)           { showMsg('ENTER A NAME', 'err'); return; }
@@ -207,7 +223,7 @@ async function saveCode() {
 
   let { data, error } = await db
     .from('qr_codes')
-    .insert({ name, destination_url: url })
+    .insert({ name, destination_url: url, place: place || null })
     .select()
     .single();
 
@@ -234,8 +250,9 @@ async function saveCode() {
   }
 
   // Reset form
-  document.getElementById('qr-name').value = '';
-  document.getElementById('qr-url').value  = '';
+  document.getElementById('qr-name').value  = '';
+  document.getElementById('qr-url').value   = '';
+  document.getElementById('qr-place').value = '';
   document.getElementById('qr-canvas').style.display = 'none';
   document.getElementById('qr-ph').style.display = 'flex';
   saveBtn.disabled = true;
@@ -300,6 +317,7 @@ async function renderCodes() {
       </div>
       <div class="card-body">
         <div class="card-name" title="${escHtml(code.name)}">${escHtml(code.name)}</div>
+        ${code.place ? `<div class="card-place">📍 ${escHtml(code.place)}</div>` : ''}
         <div class="card-url"  title="${escHtml(code.destination_url)}">${escHtml(code.destination_url)}</div>
         <div class="card-scans">
           <span class="scans-val">${code.scan_count || 0}</span>
@@ -308,10 +326,12 @@ async function renderCodes() {
       </div>
       <hr class="card-sep">
       <div class="card-actions">
-        <button class="act-btn" data-action="dl"   title="Download QR">DL</button>
-        <button class="act-btn" data-action="copy" title="Copy tracking URL">COPY</button>
+        <button class="act-btn" data-action="dl"    title="Download QR">DL</button>
+        <button class="act-btn" data-action="copy"  title="Copy tracking URL">COPY</button>
+        <button class="act-btn" data-action="stats" title="Scan stats">STATS</button>
         <button class="act-btn del" data-action="del" title="Delete">DEL</button>
-      </div>`;
+      </div>
+      <div class="card-stats"></div>`;
 
     // Attach data directly to DOM node for event delegation
     card._qr = { code, trackUrl };
@@ -330,10 +350,81 @@ document.getElementById('qr-grid').addEventListener('click', async e => {
   const { code, trackUrl } = card._qr;
   const action = btn.dataset.action;
 
-  if (action === 'dl')   await downloadQR(code, trackUrl);
-  if (action === 'copy') copyTrackingUrl(trackUrl);
-  if (action === 'del')  await deleteCode(code.id, card);
+  if (action === 'dl')    await downloadQR(code, trackUrl);
+  if (action === 'copy')  copyTrackingUrl(trackUrl);
+  if (action === 'stats') await toggleStats(code.id, card);
+  if (action === 'del')   await deleteCode(code.id, card);
 });
+
+/* ── Scan stats (trend chart + log), lazy-loaded per card ──── */
+async function toggleStats(id, card) {
+  const panel = card.querySelector('.card-stats');
+  const open  = panel.classList.toggle('open');
+  if (!open || panel.dataset.loaded) return;
+
+  panel.innerHTML = '<div class="stats-msg">LOADING…</div>';
+
+  const { data, error } = await db
+    .from('scan_events')
+    .select('scanned_at')
+    .eq('qr_code_id', id)
+    .order('scanned_at', { ascending: false })
+    .limit(200);
+
+  if (error) {
+    console.error(error);
+    panel.innerHTML = '<div class="stats-msg">FAILED TO LOAD</div>';
+    return;
+  }
+
+  panel.dataset.loaded = '1';
+  panel.innerHTML = renderStatsPanel(data || []);
+}
+
+function renderStatsPanel(events) {
+  const days = buildDailyBuckets(events, 14);
+  const max  = Math.max(1, ...days.map(d => d.count));
+
+  const chart = days.map(d => `
+    <div class="stat-bar" style="height:${Math.max(4, Math.round((d.count / max) * 100))}%" title="${d.label}: ${d.count} scan(s)"></div>
+  `).join('');
+
+  const log = events.length
+    ? events.slice(0, 50).map(e => `<div class="stat-log-row">${formatDateTime(e.scanned_at)}</div>`).join('')
+    : '<div class="stat-log-row empty">No scans yet</div>';
+
+  return `
+    <div class="stats-sub">LAST 14 DAYS</div>
+    <div class="stats-chart">${chart}</div>
+    <div class="stats-sub">SCAN LOG${events.length > 50 ? ' (LAST 50)' : ''}</div>
+    <div class="stats-log">${log}</div>`;
+}
+
+function buildDailyBuckets(events, numDays) {
+  const buckets = [];
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  for (let i = numDays - 1; i >= 0; i--) {
+    const d = new Date(today);
+    d.setDate(d.getDate() - i);
+    buckets.push({ time: d.getTime(), label: d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }), count: 0 });
+  }
+
+  events.forEach(e => {
+    const d = new Date(e.scanned_at);
+    d.setHours(0, 0, 0, 0);
+    const bucket = buckets.find(b => b.time === d.getTime());
+    if (bucket) bucket.count++;
+  });
+
+  return buckets;
+}
+
+function formatDateTime(iso) {
+  const d = new Date(iso);
+  return d.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
 
 async function downloadQR(code, trackUrl) {
   try {

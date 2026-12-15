@@ -110,20 +110,9 @@ form.addEventListener('submit', async e => {
     return;
   }
 
-  if (sourceQr) bumpScanCount(sourceQr);
-
   form.style.display = 'none';
   document.getElementById('contact-success').classList.add('active');
 });
-
-async function bumpScanCount(id) {
-  try {
-    const { data } = await db.from('qr_codes').select('scan_count').eq('id', id).single();
-    if (data) {
-      await db.from('qr_codes').update({ scan_count: (data.scan_count || 0) + 1 }).eq('id', id);
-    }
-  } catch { /* best-effort — a failed scan count shouldn't block the submission */ }
-}
 
 function showMsg(text) {
   msg.textContent = text;

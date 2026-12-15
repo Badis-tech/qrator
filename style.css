@@ -371,6 +371,15 @@ section.vault {
   text-overflow: ellipsis;
 }
 
+.card-place {
+  font-size: 9px;
+  color: var(--gold);
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .card-url {
   font-size: 9px;
   color: var(--muted);
@@ -403,13 +412,14 @@ section.vault {
 
 .card-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   opacity: 0;
   transition: opacity 0.2s;
 }
 
 .act-btn {
-  flex: 1;
+  flex: 1 1 70px;
   background: transparent;
   border: 1px solid var(--border-hi);
   color: var(--muted);
@@ -422,6 +432,55 @@ section.vault {
 }
 .act-btn:hover     { border-color: var(--gold);   color: var(--gold); }
 .act-btn.del:hover { border-color: var(--danger);  color: var(--danger); background: var(--danger-dim); }
+
+/* ─── Per-card scan stats (collapsible) ──────────────────── */
+.card-stats {
+  display: block;
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.25s ease;
+}
+.card-stats.open { max-height: 260px; margin-top: 14px; }
+
+.stats-sub {
+  font-size: 8px;
+  letter-spacing: 3px;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+.stats-sub:not(:first-child) { margin-top: 12px; }
+
+.stats-msg { font-size: 9px; color: var(--muted); letter-spacing: 2px; }
+
+.stats-chart {
+  height: 44px;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.stat-bar {
+  flex: 1;
+  background: var(--gold-dim);
+  border-top: 1px solid var(--gold);
+  min-height: 2px;
+}
+
+.stats-log {
+  max-height: 110px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.stat-log-row {
+  font-size: 9px;
+  color: var(--muted);
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 4px;
+}
+.stat-log-row.empty { opacity: 0.5; }
 
 /* ─── Contacts View ──────────────────────────────────────── */
 section.contacts {
