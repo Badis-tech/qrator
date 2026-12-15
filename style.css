@@ -195,6 +195,66 @@ aside.gen {
 .field input:focus       { border-color: var(--gold); }
 .field input::placeholder { color: var(--muted); }
 
+.field select {
+  background: var(--surface);
+  border: 1px solid var(--border-hi);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 11px;
+  padding: 9px 10px;
+  outline: none;
+  width: 100%;
+  cursor: pointer;
+}
+.field select:focus { border-color: var(--gold); }
+
+.field input[type="color"] {
+  padding: 3px;
+  height: 36px;
+  cursor: pointer;
+}
+
+.field-row { display: flex; gap: 12px; }
+.field-row .field { flex: 1; }
+
+/* Generate + customize actions */
+.gen-actions { display: flex; gap: 8px; }
+
+.generate-btn {
+  flex: 1;
+  background: transparent;
+  border: 1px solid var(--gold);
+  color: var(--gold);
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 3px;
+  padding: 11px;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+.generate-btn:hover { background: var(--gold); color: var(--bg); }
+
+.customize-toggle-btn {
+  background: transparent;
+  border: 1px solid var(--border-hi);
+  color: var(--muted);
+  font-size: 14px;
+  padding: 0 14px;
+  cursor: pointer;
+  transition: border-color 0.2s, color 0.2s;
+}
+.customize-toggle-btn:hover { border-color: var(--gold); color: var(--gold); }
+
+.customize-panel {
+  display: none;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+.customize-panel.open { display: flex; }
+
 /* QR Preview */
 .preview-wrap {
   position: relative;

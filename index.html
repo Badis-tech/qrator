@@ -69,6 +69,33 @@
           <input id="qr-place" type="text" placeholder="Front desk, Table 3…" autocomplete="off">
         </div>
 
+        <div class="gen-actions">
+          <button type="button" id="generate-btn" class="generate-btn">GENERATE QR</button>
+          <button type="button" id="customize-toggle-btn" class="customize-toggle-btn" title="Customize QR appearance">⚙</button>
+        </div>
+
+        <div id="customize-panel" class="customize-panel">
+          <div class="field-row">
+            <div class="field">
+              <label>FOREGROUND</label>
+              <input id="qr-fg" type="color" value="#d9d9d9">
+            </div>
+            <div class="field">
+              <label>BACKGROUND</label>
+              <input id="qr-bg" type="color" value="#0d0d0d">
+            </div>
+          </div>
+          <div class="field">
+            <label>ERROR CORRECTION</label>
+            <select id="qr-ecc">
+              <option value="L">L — smallest, least robust</option>
+              <option value="M" selected>M — balanced (default)</option>
+              <option value="Q">Q — more robust</option>
+              <option value="H">H — most robust, largest</option>
+            </select>
+          </div>
+        </div>
+
         <div class="preview-wrap">
           <canvas id="qr-canvas"></canvas>
           <div id="qr-ph">

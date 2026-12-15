@@ -6,12 +6,15 @@
    ═══════════════════════════════════════════════════════════
 
    CREATE TABLE qr_codes (
-     id              UUID        DEFAULT gen_random_uuid() PRIMARY KEY,
-     name            TEXT        NOT NULL,
-     destination_url TEXT        NOT NULL,
-     place           TEXT,
-     created_at      TIMESTAMPTZ DEFAULT NOW(),
-     scan_count      INTEGER     DEFAULT 0
+     id               UUID        DEFAULT gen_random_uuid() PRIMARY KEY,
+     name             TEXT        NOT NULL,
+     destination_url  TEXT        NOT NULL,
+     place            TEXT,
+     fg_color         TEXT        DEFAULT '#d9d9d9',
+     bg_color         TEXT        DEFAULT '#0d0d0d',
+     error_correction TEXT        DEFAULT 'M' CHECK (error_correction IN ('L', 'M', 'Q', 'H')),
+     created_at       TIMESTAMPTZ DEFAULT NOW(),
+     scan_count       INTEGER     DEFAULT 0
    );
 
    ALTER TABLE qr_codes ENABLE ROW LEVEL SECURITY;
@@ -178,14 +181,19 @@ function setupContactQuickFill() {
    GENERATOR
    ══════════════════════════════════════════════════════════ */
 function setupGenerator() {
-  const urlInput = document.getElementById('qr-url');
-  const canvas   = document.getElementById('qr-canvas');
-  const ph       = document.getElementById('qr-ph');
-  const saveBtn  = document.getElementById('save-btn');
+  const urlInput    = document.getElementById('qr-url');
+  const canvas      = document.getElementById('qr-canvas');
+  const ph          = document.getElementById('qr-ph');
+  const saveBtn     = document.getElementById('save-btn');
+  const genBtn      = document.getElementById('generate-btn');
+  const custToggle  = document.getElementById('customize-toggle-btn');
+  const custPanel   = document.getElementById('customize-panel');
+  const fgInput     = document.getElementById('qr-fg');
+  const bgInput     = document.getElementById('qr-bg');
+  const eccSelect   = document.getElementById('qr-ecc');
   let debounceTimer;
 
-  urlInput.addEventListener('input', () => {
-    clearTimeout(debounceTimer);
+  async function renderPreview() {
     const url = urlInput.value.trim();
 
     if (!isValidUrl(url)) {
@@ -195,23 +203,62 @@ function setupGenerator() {
       return;
     }
 
-    debounceTimer = setTimeout(async () => {
-      try {
-        await QRCode.toCanvas(canvas, url, QR_PREVIEW);
-        canvas.style.display = 'block';
-        ph.style.display = 'none';
-        saveBtn.disabled = false;
-      } catch { /* invalid URL edge case */ }
-    }, 280);
+    try {
+      await QRCode.toCanvas(canvas, url, currentQrOptions(QR_PREVIEW));
+      canvas.style.display = 'block';
+      ph.style.display = 'none';
+      saveBtn.disabled = false;
+    } catch { /* invalid URL edge case */ }
+  }
+
+  function currentQrOptions(base) {
+    return {
+      ...base,
+      color: { dark: fgInput.value, light: bgInput.value },
+      errorCorrectionLevel: eccSelect.value,
+    };
+  }
+
+  // Live preview while typing — but a missing protocol (e.g. "example.com"
+  // instead of "https://example.com") fails URL validation silently, so
+  // this alone can look like "nothing happened". GENERATE QR below fixes
+  // that by normalizing the URL first.
+  urlInput.addEventListener('input', () => {
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(renderPreview, 280);
   });
+
+  genBtn.addEventListener('click', () => {
+    normalizeUrlInput(urlInput);
+    renderPreview();
+  });
+
+  custToggle.addEventListener('click', () => custPanel.classList.toggle('open'));
+  fgInput.addEventListener('input', renderPreview);
+  bgInput.addEventListener('input', renderPreview);
+  eccSelect.addEventListener('change', renderPreview);
 
   saveBtn.addEventListener('click', saveCode);
 }
 
+/* Adds https:// when a URL is typed without a protocol (e.g. "example.com"). */
+function normalizeUrlInput(urlInput) {
+  const v = urlInput.value.trim();
+  if (v && !/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(v)) {
+    urlInput.value = `https://${v}`;
+  }
+}
+
 async function saveCode() {
+  const urlInput = document.getElementById('qr-url');
+  normalizeUrlInput(urlInput);
+
   const name    = document.getElementById('qr-name').value.trim();
-  const url     = document.getElementById('qr-url').value.trim();
+  const url     = urlInput.value.trim();
   const place   = document.getElementById('qr-place').value.trim();
+  const fg      = document.getElementById('qr-fg').value;
+  const bg      = document.getElementById('qr-bg').value;
+  const ecc     = document.getElementById('qr-ecc').value;
   const saveBtn = document.getElementById('save-btn');
 
   if (!name)           { showMsg('ENTER A NAME', 'err'); return; }
@@ -223,7 +270,14 @@ async function saveCode() {
 
   let { data, error } = await db
     .from('qr_codes')
-    .insert({ name, destination_url: url, place: place || null })
+    .insert({
+      name,
+      destination_url: url,
+      place: place || null,
+      fg_color: fg,
+      bg_color: bg,
+      error_correction: ecc,
+    })
     .select()
     .single();
 
@@ -303,7 +357,7 @@ async function renderCodes() {
     let imgSrc = '';
 
     try {
-      imgSrc = await QRCode.toDataURL(trackUrl, QR_CARD);
+      imgSrc = await QRCode.toDataURL(trackUrl, qrOptionsForCode(code, QR_CARD));
     } catch { imgSrc = ''; }
 
     const card = document.createElement('div');
@@ -428,7 +482,7 @@ function formatDateTime(iso) {
 
 async function downloadQR(code, trackUrl) {
   try {
-    const dataUrl = await QRCode.toDataURL(trackUrl, QR_DOWNLOAD);
+    const dataUrl = await QRCode.toDataURL(trackUrl, qrOptionsForCode(code, QR_DOWNLOAD));
     const a = document.createElement('a');
     a.href = dataUrl;
     a.download = `${code.name.replace(/\s+/g, '_')}_qr.png`;
@@ -613,6 +667,20 @@ function updateStats() {
    ══════════════════════════════════════════════════════════ */
 function isValidUrl(str) {
   try { new URL(str); return true; } catch { return false; }
+}
+
+/* Merges a code's saved appearance (fg/bg/error correction) onto a base
+   render option set; falls back to the base's own values for codes saved
+   before this feature (fg_color/bg_color/error_correction null). */
+function qrOptionsForCode(code, base) {
+  return {
+    ...base,
+    color: {
+      dark:  code.fg_color || base.color.dark,
+      light: code.bg_color || base.color.light,
+    },
+    errorCorrectionLevel: code.error_correction || base.errorCorrectionLevel,
+  };
 }
 
 function escHtml(str) {
