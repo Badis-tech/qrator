@@ -99,7 +99,28 @@ header {
   line-height: 1;
 }
 
+/* Nav tabs */
+.hd-nav { display: flex; gap: 4px; }
+
+.nav-tab {
+  background: transparent;
+  border: 1px solid var(--border-hi);
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 3px;
+  padding: 8px 16px;
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+}
+.nav-tab:hover            { color: var(--text); border-color: var(--border-hi); }
+.nav-tab.active           { color: var(--gold); border-color: var(--gold); background: var(--gold-dim); }
+
 .hd-right { display: flex; gap: 28px; }
+
+/* View switching */
+.view { display: none; }
+.view.active { display: block; }
 
 .stat {
   display: flex;
@@ -173,6 +194,66 @@ aside.gen {
 }
 .field input:focus       { border-color: var(--gold); }
 .field input::placeholder { color: var(--muted); }
+
+.field select {
+  background: var(--surface);
+  border: 1px solid var(--border-hi);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 11px;
+  padding: 9px 10px;
+  outline: none;
+  width: 100%;
+  cursor: pointer;
+}
+.field select:focus { border-color: var(--gold); }
+
+.field input[type="color"] {
+  padding: 3px;
+  height: 36px;
+  cursor: pointer;
+}
+
+.field-row { display: flex; gap: 12px; }
+.field-row .field { flex: 1; }
+
+/* Generate + customize actions */
+.gen-actions { display: flex; gap: 8px; }
+
+.generate-btn {
+  flex: 1;
+  background: transparent;
+  border: 1px solid var(--gold);
+  color: var(--gold);
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 3px;
+  padding: 11px;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+.generate-btn:hover { background: var(--gold); color: var(--bg); }
+
+.customize-toggle-btn {
+  background: transparent;
+  border: 1px solid var(--border-hi);
+  color: var(--muted);
+  font-size: 14px;
+  padding: 0 14px;
+  cursor: pointer;
+  transition: border-color 0.2s, color 0.2s;
+}
+.customize-toggle-btn:hover { border-color: var(--gold); color: var(--gold); }
+
+.customize-panel {
+  display: none;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+.customize-panel.open { display: flex; }
 
 /* QR Preview */
 .preview-wrap {
@@ -248,6 +329,21 @@ aside.gen {
   color: var(--bg);
 }
 #save-btn:disabled { opacity: 0.25; cursor: not-allowed; }
+
+/* Quick action */
+.quick-btn {
+  background: transparent;
+  border: 1px dashed var(--border-hi);
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 2px;
+  padding: 10px;
+  cursor: pointer;
+  width: 100%;
+  transition: border-color 0.2s, color 0.2s;
+}
+.quick-btn:hover { border-color: var(--gold); color: var(--gold); }
 
 /* Status message */
 #gen-msg {
@@ -335,6 +431,15 @@ section.vault {
   text-overflow: ellipsis;
 }
 
+.card-place {
+  font-size: 9px;
+  color: var(--gold);
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .card-url {
   font-size: 9px;
   color: var(--muted);
@@ -367,13 +472,14 @@ section.vault {
 
 .card-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   opacity: 0;
   transition: opacity 0.2s;
 }
 
 .act-btn {
-  flex: 1;
+  flex: 1 1 70px;
   background: transparent;
   border: 1px solid var(--border-hi);
   color: var(--muted);
@@ -386,6 +492,125 @@ section.vault {
 }
 .act-btn:hover     { border-color: var(--gold);   color: var(--gold); }
 .act-btn.del:hover { border-color: var(--danger);  color: var(--danger); background: var(--danger-dim); }
+
+/* ─── Per-card scan stats (collapsible) ──────────────────── */
+.card-stats {
+  display: block;
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.25s ease;
+}
+.card-stats.open { max-height: 260px; margin-top: 14px; }
+
+.stats-sub {
+  font-size: 8px;
+  letter-spacing: 3px;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+.stats-sub:not(:first-child) { margin-top: 12px; }
+
+.stats-msg { font-size: 9px; color: var(--muted); letter-spacing: 2px; }
+
+.stats-chart {
+  height: 44px;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.stat-bar {
+  flex: 1;
+  background: var(--gold-dim);
+  border-top: 1px solid var(--gold);
+  min-height: 2px;
+}
+
+.stats-log {
+  max-height: 110px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.stat-log-row {
+  font-size: 9px;
+  color: var(--muted);
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 4px;
+}
+.stat-log-row.empty { opacity: 0.5; }
+
+/* ─── Contacts View ──────────────────────────────────────── */
+section.contacts {
+  flex: 1;
+  padding: 26px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.contacts-hdr-actions { display: flex; align-items: center; gap: 14px; }
+.contacts-hdr-actions .act-btn { flex: unset; padding: 7px 14px; }
+
+.contacts-list { display: flex; flex-direction: column; gap: 10px; }
+
+.contact-row {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 18px;
+  animation: rise 0.3s ease both;
+  transition: border-color 0.2s, background 0.2s;
+}
+.contact-row:hover { border-color: var(--border-hi); background: var(--surface2); }
+
+.c-main { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+
+.c-name {
+  font-family: var(--display);
+  font-size: 18px;
+  letter-spacing: 1.5px;
+}
+
+.c-meta { display: flex; gap: 14px; font-size: 10px; color: var(--muted); flex-wrap: wrap; }
+
+.c-note { font-size: 10px; color: var(--muted); opacity: 0.7; }
+
+.c-attachments { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+
+.c-attach-img {
+  width: 40px;
+  height: 40px;
+  object-fit: cover;
+  border: 1px solid var(--border-hi);
+  display: block;
+}
+
+.c-attach-file {
+  display: flex;
+  align-items: center;
+  font-size: 9px;
+  color: var(--gold);
+  border: 1px solid var(--border-hi);
+  padding: 6px 8px;
+  text-decoration: none;
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.c-attach-file:hover { border-color: var(--gold); }
+
+.c-side { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+
+.c-date { font-size: 9px; letter-spacing: 1px; color: var(--muted); white-space: nowrap; }
+
+.c-side .act-btn { flex: unset; padding: 7px 10px; }
 
 /* ─── Empty Vault ────────────────────────────────────────── */
 .empty-vault {
@@ -414,4 +639,11 @@ section.vault {
     border-right: none;
     border-bottom: 1px solid var(--border);
   }
+
+  header { flex-wrap: wrap; gap: 14px; padding: 14px 18px; }
+  .hd-nav { order: 3; width: 100%; }
+  .nav-tab { flex: 1; }
+
+  .contact-row { flex-direction: column; align-items: flex-start; }
+  .c-side { width: 100%; justify-content: space-between; }
 }

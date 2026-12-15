@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Share Your Contact</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=JetBrains+Mono:wght@300;400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="contact.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script src="config.js"></script>
+</head>
+<body class="contact-body">
+
+  <div class="contact-card">
+    <div class="hd-left contact-brand">
+      <span class="hd-mark">▣</span>
+      <span class="contact-brand-label">QR VAULT</span>
+    </div>
+
+    <form id="contact-form" class="contact-form">
+      <h1 class="contact-title">SHARE YOUR CONTACT</h1>
+      <p class="contact-sub">Fill this in once — it goes straight to the vault.</p>
+
+      <div class="field">
+        <label>NAME *</label>
+        <input id="c-name" type="text" placeholder="Jane Doe" autocomplete="name" required>
+      </div>
+
+      <div class="field">
+        <label>PHONE</label>
+        <input id="c-phone" type="tel" placeholder="+1 555 000 0000" autocomplete="tel">
+      </div>
+
+      <div class="field">
+        <label>EMAIL</label>
+        <input id="c-email" type="email" placeholder="jane@example.com" autocomplete="email">
+      </div>
+
+      <div class="field">
+        <label>MESSAGE</label>
+        <textarea id="c-message" rows="4" placeholder="Say something, attach a file, or both…"></textarea>
+      </div>
+
+      <div class="field">
+        <label>ATTACHMENTS</label>
+        <label for="c-files" class="file-drop">
+          <span>+ ADD FILES OR IMAGES</span>
+          <input id="c-files" type="file" multiple accept="image/*,.pdf,.doc,.docx,.txt">
+        </label>
+        <div id="c-file-list" class="file-list"></div>
+      </div>
+
+      <button id="c-submit" type="submit">SEND</button>
+      <div id="c-msg"></div>
+    </form>
+
+    <div id="contact-success" class="contact-success">
+      <div class="cs-icon">✓</div>
+      <p class="cs-title">THANKS — RECEIVED</p>
+      <p class="cs-sub">Your contact has been added.</p>
+    </div>
+  </div>
+
+  <script src="contact.js"></script>
+</body>
+</html>
