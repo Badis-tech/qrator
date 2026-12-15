@@ -99,7 +99,28 @@ header {
   line-height: 1;
 }
 
+/* Nav tabs */
+.hd-nav { display: flex; gap: 4px; }
+
+.nav-tab {
+  background: transparent;
+  border: 1px solid var(--border-hi);
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 3px;
+  padding: 8px 16px;
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+}
+.nav-tab:hover            { color: var(--text); border-color: var(--border-hi); }
+.nav-tab.active           { color: var(--gold); border-color: var(--gold); background: var(--gold-dim); }
+
 .hd-right { display: flex; gap: 28px; }
+
+/* View switching */
+.view { display: none; }
+.view.active { display: block; }
 
 .stat {
   display: flex;
@@ -249,6 +270,21 @@ aside.gen {
 }
 #save-btn:disabled { opacity: 0.25; cursor: not-allowed; }
 
+/* Quick action */
+.quick-btn {
+  background: transparent;
+  border: 1px dashed var(--border-hi);
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 2px;
+  padding: 10px;
+  cursor: pointer;
+  width: 100%;
+  transition: border-color 0.2s, color 0.2s;
+}
+.quick-btn:hover { border-color: var(--gold); color: var(--gold); }
+
 /* Status message */
 #gen-msg {
   min-height: 14px;
@@ -387,6 +423,51 @@ section.vault {
 .act-btn:hover     { border-color: var(--gold);   color: var(--gold); }
 .act-btn.del:hover { border-color: var(--danger);  color: var(--danger); background: var(--danger-dim); }
 
+/* ─── Contacts View ──────────────────────────────────────── */
+section.contacts {
+  flex: 1;
+  padding: 26px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.contacts-hdr-actions { display: flex; align-items: center; gap: 14px; }
+.contacts-hdr-actions .act-btn { flex: unset; padding: 7px 14px; }
+
+.contacts-list { display: flex; flex-direction: column; gap: 10px; }
+
+.contact-row {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 18px;
+  animation: rise 0.3s ease both;
+  transition: border-color 0.2s, background 0.2s;
+}
+.contact-row:hover { border-color: var(--border-hi); background: var(--surface2); }
+
+.c-main { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+
+.c-name {
+  font-family: var(--display);
+  font-size: 18px;
+  letter-spacing: 1.5px;
+}
+
+.c-meta { display: flex; gap: 14px; font-size: 10px; color: var(--muted); flex-wrap: wrap; }
+
+.c-note { font-size: 10px; color: var(--muted); opacity: 0.7; }
+
+.c-side { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+
+.c-date { font-size: 9px; letter-spacing: 1px; color: var(--muted); white-space: nowrap; }
+
+.c-side .act-btn { flex: unset; padding: 7px 10px; }
+
 /* ─── Empty Vault ────────────────────────────────────────── */
 .empty-vault {
   display: none;
@@ -414,4 +495,11 @@ section.vault {
     border-right: none;
     border-bottom: 1px solid var(--border);
   }
+
+  header { flex-wrap: wrap; gap: 14px; padding: 14px 18px; }
+  .hd-nav { order: 3; width: 100%; }
+  .nav-tab { flex: 1; }
+
+  .contact-row { flex-direction: column; align-items: flex-start; }
+  .c-side { width: 100%; justify-content: space-between; }
 }

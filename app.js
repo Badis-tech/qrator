@@ -1,11 +1,7 @@
 /* ═══════════════════════════════════════════════════════════
-   CONFIG — edit these three lines before deploying
-   ═══════════════════════════════════════════════════════════ */
-const SUPABASE_URL = 'https://slaoxauldqnlavyyezkr.supabase.co';
-const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNsYW94YXVsZHFubGF2eXllemtyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzgzMzQxNjIsImV4cCI6MjA5MzkxMDE2Mn0.LflMQ-oleflNfs_J-Ch1pxSk6fRGEsaSrpSGE85o7E8';
-const SITE_URL     = 'https://badis-tech.github.io/qrator/'; // e.g. https://badis.github.io/qr-vault  (no trailing slash)
+   CONFIG — see config.js (loaded before this file)
+   ═══════════════════════════════════════════════════════════
 
-/* ═══════════════════════════════════════════════════════════
    SUPABASE SQL — paste this in your SQL Editor once
    ═══════════════════════════════════════════════════════════
 
@@ -19,6 +15,23 @@ const SITE_URL     = 'https://badis-tech.github.io/qrator/'; // e.g. https://bad
 
    ALTER TABLE qr_codes ENABLE ROW LEVEL SECURITY;
    CREATE POLICY "allow_all" ON qr_codes
+     FOR ALL USING (true) WITH CHECK (true);
+
+   -- Contacts captured through a scanned "contact capture" QR code.
+   -- See contact.js for the public form that inserts into this table.
+   CREATE TABLE contacts (
+     id         UUID        DEFAULT gen_random_uuid() PRIMARY KEY,
+     name       TEXT        NOT NULL,
+     phone      TEXT,
+     email      TEXT,
+     company    TEXT,
+     note       TEXT,
+     source_qr  UUID        REFERENCES qr_codes(id) ON DELETE SET NULL,
+     created_at TIMESTAMPTZ DEFAULT NOW()
+   );
+
+   ALTER TABLE contacts ENABLE ROW LEVEL SECURITY;
+   CREATE POLICY "allow_all" ON contacts
      FOR ALL USING (true) WITH CHECK (true);
 
    ═══════════════════════════════════════════════════════════ */
@@ -50,6 +63,7 @@ const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 /* ── State ───────────────────────────────────────────────── */
 let codes = [];
+let contacts = [];
 
 /* ══════════════════════════════════════════════════════════
    BOOT — scan redirect or normal app init
@@ -100,7 +114,40 @@ async function handleScanRedirect(id) {
    ══════════════════════════════════════════════════════════ */
 function initApp() {
   setupGenerator();
+  setupTabs();
+  setupContactQuickFill();
   loadCodes();
+  loadContacts();
+}
+
+/* ══════════════════════════════════════════════════════════
+   TABS — switch between VAULT and CONTACTS views
+   ══════════════════════════════════════════════════════════ */
+function setupTabs() {
+  const tabs = document.querySelectorAll('.nav-tab');
+  tabs.forEach(tab => {
+    tab.addEventListener('click', () => {
+      tabs.forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+
+      const target = tab.dataset.view;
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.getElementById(`view-${target}`).classList.add('active');
+
+      if (target === 'contacts' && !contacts.length) loadContacts();
+    });
+  });
+}
+
+/* Prefills the generator with a ready-made "contact capture" QR */
+function setupContactQuickFill() {
+  document.getElementById('quick-contact-btn').addEventListener('click', () => {
+    const nameInput = document.getElementById('qr-name');
+    const urlInput  = document.getElementById('qr-url');
+    nameInput.value = 'Contact Capture';
+    urlInput.value  = `${SITE_URL}contact.html`;
+    urlInput.dispatchEvent(new Event('input'));
+  });
 }
 
 /* ══════════════════════════════════════════════════════════
@@ -149,7 +196,7 @@ async function saveCode() {
   saveBtn.textContent = 'SAVING…';
   showMsg('');
 
-  const { data, error } = await db
+  let { data, error } = await db
     .from('qr_codes')
     .insert({ name, destination_url: url })
     .select()
@@ -162,6 +209,19 @@ async function saveCode() {
     showMsg('ERROR — CHECK CONSOLE', 'err');
     saveBtn.disabled = false;
     return;
+  }
+
+  // Tag the contact-capture form's own QR id onto its destination so
+  // every submission through it can be attributed back to this code.
+  if (url === `${SITE_URL}contact.html`) {
+    const tagged = `${url}?qr=${data.id}`;
+    const { data: updated } = await db
+      .from('qr_codes')
+      .update({ destination_url: tagged })
+      .eq('id', data.id)
+      .select()
+      .single();
+    if (updated) data = updated;
   }
 
   // Reset form
@@ -309,12 +369,116 @@ async function deleteCode(id, card) {
 }
 
 /* ══════════════════════════════════════════════════════════
+   CONTACTS — load, render, delete, export
+   ══════════════════════════════════════════════════════════ */
+async function loadContacts() {
+  const dot = document.getElementById('contacts-loading-dot');
+  dot.classList.add('active');
+
+  const { data, error } = await db
+    .from('contacts')
+    .select('*')
+    .order('created_at', { ascending: false });
+
+  dot.classList.remove('active');
+
+  if (error) { console.error(error); return; }
+
+  contacts = data || [];
+  renderContacts();
+  updateStats();
+}
+
+function renderContacts() {
+  const list  = document.getElementById('contacts-list');
+  const empty = document.getElementById('empty-contacts');
+
+  list.innerHTML = '';
+
+  if (!contacts.length) {
+    empty.classList.add('active');
+    return;
+  }
+  empty.classList.remove('active');
+
+  for (const [i, c] of contacts.entries()) {
+    const row = document.createElement('div');
+    row.className = 'contact-row';
+    row.style.animationDelay = `${i * 0.03}s`;
+
+    row.innerHTML = `
+      <div class="c-main">
+        <div class="c-name">${escHtml(c.name)}</div>
+        <div class="c-meta">
+          ${c.phone   ? `<span>${escHtml(c.phone)}</span>`   : ''}
+          ${c.email   ? `<span>${escHtml(c.email)}</span>`   : ''}
+          ${c.company ? `<span>${escHtml(c.company)}</span>` : ''}
+        </div>
+        ${c.note ? `<div class="c-note">${escHtml(c.note)}</div>` : ''}
+      </div>
+      <div class="c-side">
+        <span class="c-date">${formatDate(c.created_at)}</span>
+        <button class="act-btn del" data-id="${c.id}" title="Delete">DEL</button>
+      </div>`;
+
+    list.appendChild(row);
+  }
+}
+
+document.getElementById('contacts-list').addEventListener('click', async e => {
+  const btn = e.target.closest('.act-btn.del');
+  if (!btn) return;
+  await deleteContact(btn.dataset.id);
+});
+
+async function deleteContact(id) {
+  if (!confirm('Delete this contact?')) return;
+
+  const { error } = await db.from('contacts').delete().eq('id', id);
+  if (error) { console.error(error); return; }
+
+  contacts = contacts.filter(c => c.id !== id);
+  renderContacts();
+  updateStats();
+}
+
+document.getElementById('export-contacts-btn').addEventListener('click', exportContactsCSV);
+
+function exportContactsCSV() {
+  if (!contacts.length) return;
+
+  const headers = ['name', 'phone', 'email', 'company', 'note', 'created_at'];
+  const rows = contacts.map(c =>
+    headers.map(h => csvEscape(c[h] ?? '')).join(',')
+  );
+  const csv = [headers.join(','), ...rows].join('\n');
+
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `contacts_${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function csvEscape(val) {
+  const str = String(val);
+  return /[",\n]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
+}
+
+function formatDate(iso) {
+  const d = new Date(iso);
+  return d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+}
+
+/* ══════════════════════════════════════════════════════════
    STATS
    ══════════════════════════════════════════════════════════ */
 function updateStats() {
   document.getElementById('st-codes').textContent = codes.length;
   document.getElementById('st-scans').textContent =
     codes.reduce((sum, c) => sum + (c.scan_count || 0), 0);
+  document.getElementById('st-contacts').textContent = contacts.length;
 }
 
 /* ══════════════════════════════════════════════════════════

@@ -1,0 +1,80 @@
+/* Public contact-capture page — reuses tokens/fonts from style.css */
+
+.contact-body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 24px;
+}
+
+.contact-card {
+  width: 100%;
+  max-width: 400px;
+  background: var(--surface);
+  border: 1px solid var(--border-hi);
+  padding: 30px 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.contact-brand { gap: 10px; justify-content: center; }
+.contact-brand-label {
+  font-family: var(--display);
+  font-size: 16px;
+  letter-spacing: 4px;
+  color: var(--muted);
+}
+
+.contact-form { display: flex; flex-direction: column; gap: 16px; }
+
+.contact-title {
+  font-family: var(--display);
+  font-size: 24px;
+  letter-spacing: 2px;
+  text-align: center;
+}
+
+.contact-sub {
+  font-size: 10px;
+  color: var(--muted);
+  text-align: center;
+  margin-top: -10px;
+}
+
+#c-submit {
+  background: transparent;
+  border: 1px solid var(--gold);
+  color: var(--gold);
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 4px;
+  padding: 13px;
+  cursor: pointer;
+  width: 100%;
+  transition: background 0.2s, color 0.2s;
+}
+#c-submit:hover:not(:disabled) { background: var(--gold); color: var(--bg); }
+#c-submit:disabled { opacity: 0.5; cursor: not-allowed; }
+
+#c-msg {
+  min-height: 14px;
+  font-size: 9px;
+  letter-spacing: 3px;
+  text-align: center;
+}
+#c-msg.err { color: var(--danger); }
+
+.contact-success {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 30px 10px;
+}
+.contact-success.active { display: flex; }
+
+.cs-icon { font-size: 40px; color: var(--gold); }
+.cs-title { font-family: var(--display); font-size: 20px; letter-spacing: 3px; }
+.cs-sub { font-size: 10px; color: var(--muted); }

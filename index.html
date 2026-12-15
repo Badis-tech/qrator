@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="style.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+  <script src="config.js"></script>
 </head>
 <body>
 
@@ -26,6 +27,10 @@
         <span class="hd-mark">▣</span>
         <h1 class="hd-title">QR VAULT</h1>
       </div>
+      <nav class="hd-nav">
+        <button class="nav-tab active" data-view="vault">VAULT</button>
+        <button class="nav-tab" data-view="contacts">CONTACTS</button>
+      </nav>
       <div class="hd-right">
         <div class="stat">
           <span class="stat-val" id="st-codes">0</span>
@@ -35,9 +40,14 @@
           <span class="stat-val" id="st-scans">0</span>
           <span class="stat-lbl">TOTAL SCANS</span>
         </div>
+        <div class="stat">
+          <span class="stat-val" id="st-contacts">0</span>
+          <span class="stat-lbl">CONTACTS</span>
+        </div>
       </div>
     </header>
 
+    <div id="view-vault" class="view active">
     <main>
 
       <!-- Generator -->
@@ -64,6 +74,8 @@
 
         <button id="save-btn" disabled>SAVE TO VAULT</button>
         <div id="gen-msg"></div>
+
+        <button id="quick-contact-btn" class="quick-btn">+ CONTACT CAPTURE QR</button>
       </aside>
 
       <!-- Manager -->
@@ -81,6 +93,25 @@
       </section>
 
     </main>
+    </div>
+
+    <div id="view-contacts" class="view">
+      <section class="contacts">
+        <div class="vault-hdr">
+          <div class="panel-tag">CONTACTS COLLECTED</div>
+          <div class="contacts-hdr-actions">
+            <div class="loading-dot" id="contacts-loading-dot"></div>
+            <button id="export-contacts-btn" class="act-btn">EXPORT CSV</button>
+          </div>
+        </div>
+        <div class="contacts-list" id="contacts-list"></div>
+        <div class="empty-vault" id="empty-contacts">
+          <div class="ev-icon">▣</div>
+          <p class="ev-title">NO CONTACTS YET</p>
+          <p class="ev-sub">Scan a "Contact Capture" QR to collect one →</p>
+        </div>
+      </section>
+    </div>
   </div>
 
   <script src="app.js"></script>
