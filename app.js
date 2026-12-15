@@ -193,13 +193,22 @@ function setupGenerator() {
   const eccSelect   = document.getElementById('qr-ecc');
   let debounceTimer;
 
-  async function renderPreview() {
+  async function renderPreview(showError = false) {
     const url = urlInput.value.trim();
+
+    if (!url) {
+      canvas.style.display = 'none';
+      ph.style.display = 'flex';
+      saveBtn.disabled = true;
+      if (showError) showMsg('');
+      return;
+    }
 
     if (!isValidUrl(url)) {
       canvas.style.display = 'none';
       ph.style.display = 'flex';
       saveBtn.disabled = true;
+      if (showError) showMsg('INVALID URL — CHECK FOR STRAY CHARACTERS', 'err');
       return;
     }
 
@@ -208,7 +217,11 @@ function setupGenerator() {
       canvas.style.display = 'block';
       ph.style.display = 'none';
       saveBtn.disabled = false;
-    } catch { /* invalid URL edge case */ }
+      if (showError) showMsg('');
+    } catch (err) {
+      console.error(err);
+      if (showError) showMsg('COULD NOT RENDER QR — URL TOO LONG?', 'err');
+    }
   }
 
   function currentQrOptions(base) {
@@ -230,23 +243,27 @@ function setupGenerator() {
 
   genBtn.addEventListener('click', () => {
     normalizeUrlInput(urlInput);
-    renderPreview();
+    renderPreview(true);
   });
 
   custToggle.addEventListener('click', () => custPanel.classList.toggle('open'));
-  fgInput.addEventListener('input', renderPreview);
-  bgInput.addEventListener('input', renderPreview);
-  eccSelect.addEventListener('change', renderPreview);
+  fgInput.addEventListener('input', () => renderPreview(true));
+  bgInput.addEventListener('input', () => renderPreview(true));
+  eccSelect.addEventListener('change', () => renderPreview(true));
 
   saveBtn.addEventListener('click', saveCode);
 }
 
-/* Adds https:// when a URL is typed without a protocol (e.g. "example.com"). */
+/* Strips common copy-paste artifacts (markdown bold/italic, <angle-bracket>
+   wrapping) and adds https:// when a URL is typed without a protocol
+   (e.g. "example.com"). */
 function normalizeUrlInput(urlInput) {
-  const v = urlInput.value.trim();
+  let v = urlInput.value.trim();
+  v = v.replace(/^[*_<]+|[*_>]+$/g, '').trim();
   if (v && !/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(v)) {
-    urlInput.value = `https://${v}`;
+    v = `https://${v}`;
   }
+  urlInput.value = v;
 }
 
 async function saveCode() {
