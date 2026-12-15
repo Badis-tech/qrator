@@ -91,6 +91,7 @@ const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 /* ── State ───────────────────────────────────────────────── */
 let codes = [];
 let contacts = [];
+let pendingId = crypto.randomUUID(); // id reserved for the code currently being created
 
 /* ══════════════════════════════════════════════════════════
    BOOT — scan redirect or normal app init
@@ -212,15 +213,22 @@ function setupGenerator() {
       return;
     }
 
+    // The saved QR never encodes the destination directly — it always
+    // encodes a short SITE_URL + ?track=<id> redirect link, looked up and
+    // forwarded on scan (see handleScanRedirect). pendingId is reserved up
+    // front so the preview matches exactly what gets saved, and so an
+    // arbitrarily long destination URL never affects the QR's size.
+    const trackUrl = `${SITE_URL}?track=${pendingId}`;
+
     try {
-      await QRCode.toCanvas(canvas, url, currentQrOptions(QR_PREVIEW));
+      await QRCode.toCanvas(canvas, trackUrl, currentQrOptions(QR_PREVIEW));
       canvas.style.display = 'block';
       ph.style.display = 'none';
       saveBtn.disabled = false;
       if (showError) showMsg('');
     } catch (err) {
       console.error(err);
-      if (showError) showMsg('COULD NOT RENDER QR — URL TOO LONG?', 'err');
+      if (showError) showMsg('COULD NOT RENDER QR', 'err');
     }
   }
 
@@ -271,7 +279,7 @@ async function saveCode() {
   normalizeUrlInput(urlInput);
 
   const name    = document.getElementById('qr-name').value.trim();
-  const url     = urlInput.value.trim();
+  let   url     = urlInput.value.trim();
   const place   = document.getElementById('qr-place').value.trim();
   const fg      = document.getElementById('qr-fg').value;
   const bg      = document.getElementById('qr-bg').value;
@@ -281,13 +289,21 @@ async function saveCode() {
   if (!name)           { showMsg('ENTER A NAME', 'err'); return; }
   if (!isValidUrl(url)){ showMsg('INVALID URL',  'err'); return; }
 
+  // Tag the contact-capture form's own QR id onto its destination up front
+  // (the id is already reserved for this code's tracking URL) so every
+  // submission through it can be attributed back to this code.
+  if (url === `${SITE_URL}contact.html`) {
+    url = `${url}?qr=${pendingId}`;
+  }
+
   saveBtn.disabled    = true;
   saveBtn.textContent = 'SAVING…';
   showMsg('');
 
-  let { data, error } = await db
+  const { data, error } = await db
     .from('qr_codes')
     .insert({
+      id: pendingId,
       name,
       destination_url: url,
       place: place || null,
@@ -307,20 +323,8 @@ async function saveCode() {
     return;
   }
 
-  // Tag the contact-capture form's own QR id onto its destination so
-  // every submission through it can be attributed back to this code.
-  if (url === `${SITE_URL}contact.html`) {
-    const tagged = `${url}?qr=${data.id}`;
-    const { data: updated } = await db
-      .from('qr_codes')
-      .update({ destination_url: tagged })
-      .eq('id', data.id)
-      .select()
-      .single();
-    if (updated) data = updated;
-  }
-
-  // Reset form
+  // Reset form, reserve a fresh id for the next code
+  pendingId = crypto.randomUUID();
   document.getElementById('qr-name').value  = '';
   document.getElementById('qr-url').value   = '';
   document.getElementById('qr-place').value = '';
